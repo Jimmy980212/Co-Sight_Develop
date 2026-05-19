@@ -1,0 +1,20 @@
+[
+  {
+    "skill_name": "book_evidence_mcp",
+    "skill_type": "local_mcp",
+    "display_name_zh": "书籍页码证据定位",
+    "display_name_en": "Book Page Evidence Finder",
+    "description_zh": "通过 Internet Archive 公共元数据和下载文件定位指定书籍版本中的原文证据与印刷页码；无 API key，证据不足时返回 blocked。",
+    "description_en": "Find printed page evidence in a specific Internet Archive book edition using public metadata/download files. No API key is required; returns blocked when evidence is insufficient.",
+    "mcp_server_config": {
+      "command": ".venv/Scripts/python.exe",
+      "args": [
+        "extensions/book_evidence_mcp/server.py"
+      ],
+      "cwd": ".",
+      "encoding": "utf-8",
+      "encoding_error_handler": "replace"
+    }
+  }
+]
+

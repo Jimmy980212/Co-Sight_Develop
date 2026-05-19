@@ -1,0 +1,2 @@
+"""Book evidence MCP extension."""
+

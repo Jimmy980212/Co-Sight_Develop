@@ -1,0 +1,51 @@
+# Environment & Config
+.env
+.venv/
+venv/
+.python-version
+.claude/
+
+# Bytecode & Cache
+*.pyc
+__pycache__/
+*.egg-info
+
+# IDE & Editors
+.idea/
+.vscode/
+*.swp
+.cursorindexingignore
+.specstory
+
+# Build & Dist
+build/
+dist/
+dist - *
+
+# Dependencies
+node_modules/
+**/.angular
+
+# Logs & Plans
+*.log
+logs/
+plans/
+
+# Upload & Workspace (user data)
+upload_files/
+work_space/
+**/work_space_*
+
+# Test & Debug artifacts
+*.coverage
+.coverage
+
+# Misc
+.obsidian
+scripts/*
+
+# Root-level debug/scratch files
+duckduckgo_results.html
+search_results.html
+djvu_xml_sample.txt
+letter_shape_confirmation.png
