@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -13,10 +14,21 @@ from urllib.parse import parse_qs, quote, urlparse
 
 import requests
 
+try:
+    from .audio_event_match import recognize_event_music_change
+    from .vision_client import get_vision_config as get_event_vision_config
+    from .visual_localization import localize_from_video
+except ImportError:  # pragma: no cover - direct MCP server execution path
+    from audio_event_match import recognize_event_music_change
+    from vision_client import get_vision_config as get_event_vision_config
+    from visual_localization import localize_from_video
+
 
 AUDD_ENDPOINT = "https://api.audd.io/"
 USER_AGENT = "Co-Sight YouTube Music MCP/1.0 (music evidence tool)"
 MUSICBRAINZ_BASE = "https://musicbrainz.org/ws/2"
+VISION_CONFIDENCE_THRESHOLD = 0.72
+AUDIO_ALIGNMENT_TOLERANCE_SECONDS = 45
 
 
 class QuietYtDlpLogger:
@@ -106,6 +118,26 @@ def block_result(
     *,
     song_name: str | None = None,
     artist_name_ascii: str | None = None,
+    localized_event_timestamp_seconds: int | float | None = None,
+    localization_confidence: int | float | None = None,
+    localization_evidence: list[dict[str, Any]] | None = None,
+    audio_match_timestamp_seconds: int | float | None = None,
+    event_to_audio_delta_seconds: int | float | None = None,
+    visual_backend: str | None = None,
+    blocked_stage: str | None = None,
+    why_not_answerable: str | None = None,
+    best_candidates: list[dict[str, Any]] | None = None,
+    level_timeline: list[dict[str, Any]] | None = None,
+    level_2000_window: dict[str, Any] | None = None,
+    first_cloud_jump_timestamp_seconds: int | float | None = None,
+    playing_level_2000_verified: bool = False,
+    completed_level_counter_context: dict[str, Any] | None = None,
+    coarse_candidate_timestamp_seconds: int | float | None = None,
+    micro_scan_evidence: list[dict[str, Any]] | None = None,
+    visual_parse_failures: int = 0,
+    pre_event_audio: list[dict[str, Any]] | None = None,
+    post_event_audio: list[dict[str, Any]] | None = None,
+    music_change_verified: bool = False,
 ) -> dict[str, Any]:
     combined_diagnostics = list(diagnostics or [])
     if reason and reason not in combined_diagnostics:
@@ -119,6 +151,26 @@ def block_result(
         "writer_source": "",
         "confidence": 0.0,
         "evidence": evidence or [],
+        "localized_event_timestamp_seconds": localized_event_timestamp_seconds,
+        "localization_confidence": round(float(localization_confidence or 0.0), 3),
+        "localization_evidence": localization_evidence or [],
+        "audio_match_timestamp_seconds": audio_match_timestamp_seconds,
+        "event_to_audio_delta_seconds": event_to_audio_delta_seconds,
+        "visual_backend": visual_backend or "",
+        "blocked_stage": blocked_stage or "",
+        "why_not_answerable": why_not_answerable or reason,
+        "best_candidates": best_candidates or [],
+        "level_timeline": level_timeline or [],
+        "level_2000_window": level_2000_window,
+        "first_cloud_jump_timestamp_seconds": first_cloud_jump_timestamp_seconds,
+        "playing_level_2000_verified": bool(playing_level_2000_verified),
+        "completed_level_counter_context": completed_level_counter_context,
+        "coarse_candidate_timestamp_seconds": coarse_candidate_timestamp_seconds,
+        "micro_scan_evidence": micro_scan_evidence or [],
+        "visual_parse_failures": int(visual_parse_failures or 0),
+        "pre_event_audio": pre_event_audio or [],
+        "post_event_audio": post_event_audio or [],
+        "music_change_verified": bool(music_change_verified),
         "diagnostics": combined_diagnostics,
         "recommended_actor_action": (
             "Do not guess. Report that the music could not be verified and include "
@@ -136,6 +188,26 @@ def success_result(
     evidence: list[dict[str, Any]],
     diagnostics: list[str],
     preferred_format: str = "SONG NAME, ARTIST NAME",
+    localized_event_timestamp_seconds: int | float | None = None,
+    localization_confidence: int | float | None = None,
+    localization_evidence: list[dict[str, Any]] | None = None,
+    audio_match_timestamp_seconds: int | float | None = None,
+    event_to_audio_delta_seconds: int | float | None = None,
+    visual_backend: str | None = None,
+    blocked_stage: str | None = None,
+    why_not_answerable: str | None = None,
+    best_candidates: list[dict[str, Any]] | None = None,
+    level_timeline: list[dict[str, Any]] | None = None,
+    level_2000_window: dict[str, Any] | None = None,
+    first_cloud_jump_timestamp_seconds: int | float | None = None,
+    playing_level_2000_verified: bool = False,
+    completed_level_counter_context: dict[str, Any] | None = None,
+    coarse_candidate_timestamp_seconds: int | float | None = None,
+    micro_scan_evidence: list[dict[str, Any]] | None = None,
+    visual_parse_failures: int = 0,
+    pre_event_audio: list[dict[str, Any]] | None = None,
+    post_event_audio: list[dict[str, Any]] | None = None,
+    music_change_verified: bool = False,
 ) -> dict[str, Any]:
     artist_name_ascii = normalize_ascii_name(artist_name)
     final_answer = make_final_answer(song_name, artist_name_ascii, preferred_format)
@@ -146,6 +218,24 @@ def success_result(
             evidence,
             song_name=song_name,
             artist_name_ascii=artist_name_ascii,
+            localized_event_timestamp_seconds=localized_event_timestamp_seconds,
+            localization_confidence=localization_confidence,
+            localization_evidence=localization_evidence,
+            audio_match_timestamp_seconds=audio_match_timestamp_seconds,
+            event_to_audio_delta_seconds=event_to_audio_delta_seconds,
+            visual_backend=visual_backend,
+            best_candidates=best_candidates,
+            level_timeline=level_timeline,
+            level_2000_window=level_2000_window,
+            first_cloud_jump_timestamp_seconds=first_cloud_jump_timestamp_seconds,
+            playing_level_2000_verified=playing_level_2000_verified,
+            completed_level_counter_context=completed_level_counter_context,
+            coarse_candidate_timestamp_seconds=coarse_candidate_timestamp_seconds,
+            micro_scan_evidence=micro_scan_evidence,
+            visual_parse_failures=visual_parse_failures,
+            pre_event_audio=pre_event_audio,
+            post_event_audio=post_event_audio,
+            music_change_verified=music_change_verified,
         )
     return {
         "status": "ok",
@@ -156,13 +246,98 @@ def success_result(
         "writer_source": writer_source,
         "confidence": round(max(0.0, min(float(confidence), 1.0)), 3),
         "evidence": evidence,
+        "localized_event_timestamp_seconds": localized_event_timestamp_seconds,
+        "localization_confidence": round(float(localization_confidence or 0.0), 3),
+        "localization_evidence": localization_evidence or [],
+        "audio_match_timestamp_seconds": audio_match_timestamp_seconds,
+        "event_to_audio_delta_seconds": event_to_audio_delta_seconds,
+        "visual_backend": visual_backend or "",
+        "blocked_stage": "",
+        "why_not_answerable": "",
+        "best_candidates": best_candidates or [],
+        "level_timeline": level_timeline or [],
+        "level_2000_window": level_2000_window,
+        "first_cloud_jump_timestamp_seconds": first_cloud_jump_timestamp_seconds,
+        "playing_level_2000_verified": bool(playing_level_2000_verified),
+        "completed_level_counter_context": completed_level_counter_context,
+        "coarse_candidate_timestamp_seconds": coarse_candidate_timestamp_seconds,
+        "micro_scan_evidence": micro_scan_evidence or [],
+        "visual_parse_failures": int(visual_parse_failures or 0),
+        "pre_event_audio": pre_event_audio or [],
+        "post_event_audio": post_event_audio or [],
+        "music_change_verified": bool(music_change_verified),
         "diagnostics": diagnostics,
         "recommended_actor_action": "Answer with final_answer only.",
     }
 
 
+def localization_output_fields(localization: dict[str, Any] | None) -> dict[str, Any]:
+    loc = localization or {}
+    return {
+        "localized_event_timestamp_seconds": loc.get("event_timestamp_seconds"),
+        "localization_confidence": loc.get("confidence"),
+        "localization_evidence": loc.get("evidence") or [],
+        "visual_backend": loc.get("visual_backend"),
+        "blocked_stage": loc.get("blocked_stage"),
+        "why_not_answerable": loc.get("why_not_answerable"),
+        "best_candidates": loc.get("best_candidates") or [],
+        "level_timeline": loc.get("level_timeline") or [],
+        "level_2000_window": loc.get("level_2000_window"),
+        "first_cloud_jump_timestamp_seconds": loc.get("first_cloud_jump_timestamp_seconds"),
+        "playing_level_2000_verified": bool(loc.get("playing_level_2000_verified") or loc.get("level_2000_verified")),
+        "completed_level_counter_context": loc.get("completed_level_counter_context"),
+        "coarse_candidate_timestamp_seconds": loc.get("coarse_candidate_timestamp_seconds"),
+        "micro_scan_evidence": loc.get("micro_scan_evidence") or [],
+        "visual_parse_failures": int(loc.get("visual_parse_failures") or 0),
+    }
+
+
+def audio_output_fields(audio_match: dict[str, Any] | None) -> dict[str, Any]:
+    match = audio_match or {}
+    audd_evidence = match.get("audd_evidence") or {}
+    return {
+        "audio_match_timestamp_seconds": audd_evidence.get("clip_start_seconds"),
+        "event_to_audio_delta_seconds": audd_evidence.get("event_to_audio_delta_seconds"),
+        "pre_event_audio": match.get("pre_event_audio") or [],
+        "post_event_audio": match.get("post_event_audio") or [],
+        "music_change_verified": bool(match.get("music_change_verified")),
+    }
+
+
 def get_audd_token() -> str:
     return (os.environ.get("AUDD_API_TOKEN") or os.environ.get("AUDD_TOKEN") or "").strip()
+
+
+def get_vision_config(diagnostics: list[str]) -> dict[str, Any] | None:
+    api_key = (os.environ.get("VISION_API_KEY") or "").strip()
+    base_url = (os.environ.get("VISION_API_BASE_URL") or "").strip()
+    model = (os.environ.get("VISION_MODEL_NAME") or "").strip()
+    if not (api_key and base_url and model):
+        diagnostics.append(
+            "VISION_API_KEY/VISION_API_BASE_URL/VISION_MODEL_NAME are not all set; "
+            "visual event localization cannot be performed."
+        )
+        return None
+    return {
+        "api_key": api_key,
+        "base_url": base_url,
+        "model": model,
+        "max_tokens": int(os.environ.get("VISION_MAX_TOKENS") or "900"),
+        "temperature": float(os.environ.get("VISION_TEMPERATURE") or "0"),
+    }
+
+
+def vision_chat_completion_urls(base_url: str) -> list[str]:
+    base = base_url.rstrip("/")
+    if base.endswith("/chat/completions"):
+        return [base]
+    if base.endswith("/v1"):
+        return [f"{base}/chat/completions"]
+    urls = [f"{base}/chat/completions"]
+    v1_url = f"{base}/v1/chat/completions"
+    if v1_url not in urls:
+        urls.append(v1_url)
+    return urls
 
 
 def get_cookiefile(diagnostics: list[str]) -> str | None:
@@ -327,6 +502,43 @@ def download_youtube_audio(video_url: str, cookiefile: str | None, download_dir:
     raise MusicIdentificationError("yt-dlp completed but no audio file was found.")
 
 
+def download_youtube_video_for_frames(
+    video_url: str,
+    cookiefile: str | None,
+    download_dir: str,
+    diagnostics: list[str],
+) -> tuple[dict[str, Any], str]:
+    try:
+        import yt_dlp
+    except ImportError as exc:  # pragma: no cover - depends on environment
+        raise MusicIdentificationError("yt_dlp is not installed.") from exc
+
+    opts = build_yt_dlp_options(download_dir=download_dir, cookiefile=cookiefile, skip_download=False)
+    opts["format"] = "bestvideo[height<=480][ext=mp4]/bestvideo[height<=480]/best[height<=480]/best"
+    opts["outtmpl"] = str(Path(download_dir) / "%(id)s_video.%(ext)s")
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(video_url, download=True)
+    except Exception as exc:
+        raise MusicIdentificationError(f"Could not download YouTube video for visual localization: {exc}") from exc
+
+    candidates = []
+    for item in info.get("requested_downloads") or []:
+        filepath = item.get("filepath")
+        if filepath:
+            candidates.append(filepath)
+    for path in candidates:
+        if path and os.path.exists(path):
+            diagnostics.append(f"Downloaded video file for visual localization: {os.path.basename(path)}")
+            return info, path
+    downloaded = sorted(Path(download_dir).glob("*_video.*"))
+    if downloaded:
+        path = str(downloaded[0])
+        diagnostics.append(f"Downloaded video file for visual localization: {downloaded[0].name}")
+        return info, path
+    raise MusicIdentificationError("yt-dlp completed but no video file was found for visual localization.")
+
+
 def find_ffmpeg() -> str | None:
     configured = (os.environ.get("FFMPEG_PATH") or "").strip()
     if configured and os.path.exists(configured):
@@ -358,6 +570,134 @@ def build_candidate_starts(
     if not starts:
         starts = [0]
     return starts
+
+
+def build_visual_candidate_windows(
+    *,
+    info: dict[str, Any],
+    question: str,
+    event_hint: str | None,
+    duration: int | float | None,
+    visual_scan_seconds: int,
+) -> list[dict[str, Any]]:
+    scan_limit = int(max(60, min(visual_scan_seconds or 2400, 3600)))
+    if duration:
+        scan_limit = min(scan_limit, int(duration))
+
+    hint_text = f"{question or ''} {event_hint or ''}".lower()
+    important_terms = [term for term in ("2000", "2,000", "cloud", "jump", "level", "panga") if term in hint_text]
+    windows: list[dict[str, Any]] = []
+
+    for chapter in info.get("chapters") or []:
+        if not isinstance(chapter, dict):
+            continue
+        title = str(chapter.get("title") or "")
+        title_lower = title.lower()
+        if important_terms and not any(term in title_lower for term in important_terms):
+            continue
+        start = int(max(0, float(chapter.get("start_time") or 0) - 30))
+        end = int(min(scan_limit, float(chapter.get("end_time") or start + 180) + 30))
+        if end > start:
+            windows.append(
+                {
+                    "start_seconds": start,
+                    "end_seconds": end,
+                    "reason": f"YouTube chapter matched target terms: {title[:80]}",
+                }
+            )
+
+    # Fall back to a broad visual pass. This is intentionally separate from the
+    # old fixed audio starts: these windows only guide visual localization.
+    broad_window_seconds = 180
+    step_seconds = 150
+    start = 0
+    while start < scan_limit:
+        end = min(scan_limit, start + broad_window_seconds)
+        windows.append(
+            {
+                "start_seconds": start,
+                "end_seconds": end,
+                "reason": "broad visual scan",
+            }
+        )
+        if end >= scan_limit:
+            break
+        start += step_seconds
+
+    deduped: list[dict[str, Any]] = []
+    seen: set[tuple[int, int]] = set()
+    for window in windows:
+        key = (int(window["start_seconds"]), int(window["end_seconds"]))
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(window)
+    return deduped
+
+
+def extract_timestamped_frames(
+    ffmpeg: str,
+    video_path: str,
+    windows: list[dict[str, Any]],
+    frame_interval_seconds: int | float,
+    temp_dir: str,
+    diagnostics: list[str],
+) -> list[dict[str, Any]]:
+    batches: list[dict[str, Any]] = []
+    sheet_dir = Path(temp_dir) / "visual_sheets"
+    sheet_dir.mkdir(parents=True, exist_ok=True)
+
+    for index, window in enumerate(windows):
+        start = float(window["start_seconds"])
+        end = float(window["end_seconds"])
+        length = max(1.0, end - start)
+        target_frames = 12
+        interval = max(float(frame_interval_seconds or 2), length / target_frames)
+        sheet_path = sheet_dir / f"window_{index:03d}_{int(start)}_{int(end)}.jpg"
+        vf = f"fps=1/{interval},scale=360:-1,tile=4x3:padding=6:margin=6"
+        command = [
+            ffmpeg,
+            "-nostdin",
+            "-y",
+            "-loglevel",
+            "error",
+            "-ss",
+            f"{start:.3f}",
+            "-t",
+            f"{min(length, interval * target_frames):.3f}",
+            "-i",
+            video_path,
+            "-vf",
+            vf,
+            "-frames:v",
+            "1",
+            str(sheet_path),
+        ]
+        completed = subprocess.run(command, capture_output=True, text=True, timeout=45)
+        if completed.returncode != 0 or not sheet_path.exists() or sheet_path.stat().st_size == 0:
+            diagnostics.append(
+                "ffmpeg could not extract visual contact sheet "
+                f"for {start:.1f}-{end:.1f}s: {(completed.stderr or completed.stdout or 'unknown error')[:300]}"
+            )
+            continue
+        frame_times = []
+        current = start
+        while current <= end and len(frame_times) < target_frames:
+            frame_times.append(round(current, 2))
+            current += interval
+        batches.append(
+            {
+                "source": "ffmpeg_contact_sheet",
+                "path": str(sheet_path),
+                "window_start_seconds": round(start, 2),
+                "window_end_seconds": round(end, 2),
+                "frame_timestamps_seconds": frame_times,
+                "window_reason": window.get("reason", "visual scan"),
+            }
+        )
+
+    diagnostics.append(f"Prepared {len(batches)} visual contact sheet(s) for event localization.")
+    return batches
 
 
 def cut_audio_clip(ffmpeg: str, audio_path: str, start_seconds: int, clip_seconds: int, output_path: str) -> None:
@@ -436,6 +776,244 @@ def recognize_from_audio(
             }
             return result, evidence
     return None, None
+
+
+def build_audio_starts_near_event(
+    *,
+    event_timestamp_seconds: int | float,
+    duration: int | float | None,
+    clip_seconds: int,
+) -> list[int]:
+    clip_seconds = int(max(5, min(clip_seconds or 18, 60)))
+    upper_bound = int(duration) - clip_seconds if duration else None
+    starts: list[int] = []
+    for offset in (-8, -4, 0, 6, 12, 20, 30):
+        start = int(round(float(event_timestamp_seconds) + offset))
+        start = max(0, start)
+        if upper_bound is not None:
+            start = min(start, max(0, upper_bound))
+        if start not in starts:
+            starts.append(start)
+    return starts
+
+
+def recognize_audio_near_event(
+    *,
+    audio_path: str,
+    duration: int | float | None,
+    token: str,
+    event_timestamp_seconds: int | float,
+    clip_seconds: int,
+    temp_dir: str,
+    diagnostics: list[str],
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    ffmpeg = find_ffmpeg()
+    if not ffmpeg:
+        raise MusicIdentificationError("ffmpeg is not available. Set FFMPEG_PATH or install ffmpeg/imageio_ffmpeg.")
+
+    starts = build_audio_starts_near_event(
+        event_timestamp_seconds=event_timestamp_seconds,
+        duration=duration,
+        clip_seconds=clip_seconds,
+    )
+    diagnostics.append(
+        "Scanning audio starts near localized visual event "
+        f"{round(float(event_timestamp_seconds), 2)}s: {starts}"
+    )
+    for start in starts:
+        clip_path = str(Path(temp_dir) / f"clip_event_{start}.mp3")
+        cut_audio_clip(ffmpeg, audio_path, start, clip_seconds, clip_path)
+        result = call_audd(clip_path, token)
+        if result and result.get("title") and result.get("artist"):
+            delta = round(start - float(event_timestamp_seconds), 3)
+            evidence = {
+                "source": "AudD",
+                "clip_start_seconds": start,
+                "clip_seconds": clip_seconds,
+                "title": result.get("title"),
+                "artist": result.get("artist"),
+                "score": result.get("score"),
+                "song_link": result.get("song_link"),
+                "localized_event_timestamp_seconds": round(float(event_timestamp_seconds), 3),
+                "event_to_audio_delta_seconds": delta,
+            }
+            return result, evidence
+    return None, None
+
+
+def encode_image_data_url(path: str) -> str:
+    with open(path, "rb") as image_file:
+        encoded = base64.b64encode(image_file.read()).decode("ascii")
+    return f"data:image/jpeg;base64,{encoded}"
+
+
+def extract_json_object(text: str) -> dict[str, Any] | None:
+    if not text:
+        return None
+    match = re.search(r"\{.*\}", text, re.S)
+    if not match:
+        return None
+    try:
+        value = json.loads(match.group(0))
+    except json.JSONDecodeError:
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def call_vision_model(
+    config: dict[str, Any],
+    batch: dict[str, Any],
+    *,
+    question: str,
+    event_hint: str | None,
+    diagnostics: list[str],
+) -> dict[str, Any] | None:
+    prompt = (
+        "You are localizing a visual event in a YouTube gameplay video before audio recognition. "
+        "Use the provided contact sheet only. The sheet tiles are in chronological order, left to right, top to bottom. "
+        "The tile timestamps are: "
+        f"{batch.get('frame_timestamps_seconds')}. "
+        "Question: "
+        f"{question}. "
+        "Event hint: "
+        f"{event_hint or ''}. "
+        "Return JSON only with these keys: event_found (boolean), event_timestamp_seconds (number or null), "
+        "confidence (0 to 1), saw_2000th_level_context (boolean), saw_smiling_cloud_blocks (boolean), "
+        "saw_first_jump_onto_cloud_blocks (boolean), evidence (short string). "
+        "If you cannot verify the target visual event from the sheet, set event_found false and confidence below 0.5."
+    )
+    content = [
+        {"type": "text", "text": prompt},
+        {"type": "image_url", "image_url": {"url": encode_image_data_url(str(batch["path"]))}},
+    ]
+    payload = {
+        "model": config["model"],
+        "messages": [{"role": "user", "content": content}],
+        "max_tokens": config.get("max_tokens", 900),
+        "temperature": config.get("temperature", 0),
+    }
+    headers = {
+        "Authorization": f"Bearer {config['api_key']}",
+        "Content-Type": "application/json",
+        "User-Agent": USER_AGENT,
+    }
+
+    last_error = ""
+    for url in vision_chat_completion_urls(str(config["base_url"])):
+        try:
+            response = requests.post(url, headers=headers, json=payload, timeout=60)
+            if response.status_code == 404:
+                last_error = f"{url} returned 404"
+                continue
+            response.raise_for_status()
+            raw = response.json()
+            text = ""
+            choices = raw.get("choices") if isinstance(raw, dict) else None
+            if choices and isinstance(choices, list):
+                message = choices[0].get("message") or {}
+                content_value = message.get("content")
+                if isinstance(content_value, str):
+                    text = content_value
+                elif isinstance(content_value, list):
+                    text = "\n".join(str(item.get("text") or item) for item in content_value if isinstance(item, dict))
+            parsed = extract_json_object(text)
+            if parsed is None:
+                diagnostics.append(f"Vision model returned non-JSON localization output: {text[:300]}")
+            return parsed
+        except Exception as exc:
+            last_error = str(exc)
+            continue
+    diagnostics.append(f"Vision localization request failed: {last_error}")
+    return None
+
+
+def localize_video_event_with_vision(
+    *,
+    video_url: str,
+    cookiefile: str | None,
+    info: dict[str, Any],
+    question: str,
+    event_hint: str | None,
+    visual_scan_seconds: int,
+    frame_interval_seconds: int | float,
+    temp_dir: str,
+    diagnostics: list[str],
+) -> dict[str, Any]:
+    config = get_event_vision_config(diagnostics)
+    if not config:
+        raise MusicIdentificationError("Visual localization is required but the VISION_* configuration is incomplete.")
+    ffmpeg = find_ffmpeg()
+    if not ffmpeg:
+        raise MusicIdentificationError("ffmpeg is not available for visual localization.")
+
+    video_dir = str(Path(temp_dir) / "video")
+    Path(video_dir).mkdir(parents=True, exist_ok=True)
+    downloaded_info, video_path = download_youtube_video_for_frames(video_url, cookiefile, video_dir, diagnostics)
+    duration = downloaded_info.get("duration") or info.get("duration")
+    return localize_from_video(
+        ffmpeg=ffmpeg,
+        video_path=video_path,
+        duration=duration,
+        question=question,
+        event_hint=event_hint,
+        visual_scan_seconds=visual_scan_seconds,
+        frame_interval_seconds=frame_interval_seconds,
+        temp_dir=temp_dir,
+        diagnostics=diagnostics,
+        vision_config=config,
+    )
+
+
+def validate_localization_result(localization: dict[str, Any], diagnostics: list[str]) -> bool:
+    confidence = float(localization.get("confidence") or 0.0)
+    timestamp = localization.get("event_timestamp_seconds")
+    if timestamp is None:
+        diagnostics.append("Visual localization did not provide an event timestamp.")
+        return False
+    if confidence < VISION_CONFIDENCE_THRESHOLD:
+        diagnostics.append(
+            "Visual localization confidence is below threshold: "
+            f"{round(confidence, 3)} < {VISION_CONFIDENCE_THRESHOLD}."
+        )
+        return False
+    playing_level_verified = bool(
+        localization.get("playing_level_2000_verified") or localization.get("level_2000_verified")
+    )
+    if not playing_level_verified:
+        diagnostics.append("Visual localization is incomplete: the 2,000th level gameplay was not visually verified.")
+        return False
+    required_flags = {
+        "smiling_cloud_blocks_verified": "smiling cloud blocks were not visually verified",
+        "first_jump_onto_cloud_blocks_verified": "the first jump onto smiling cloud blocks was not visually verified",
+    }
+    for key, message in required_flags.items():
+        if not localization.get(key):
+            diagnostics.append(f"Visual localization is incomplete: {message}.")
+            return False
+    return True
+
+
+def validate_visual_audio_alignment(
+    localization: dict[str, Any],
+    audd_evidence: dict[str, Any] | None,
+    diagnostics: list[str],
+) -> tuple[bool, float | None]:
+    if not audd_evidence:
+        diagnostics.append("No AudD evidence is available for visual/audio alignment.")
+        return False, None
+    event_timestamp = localization.get("event_timestamp_seconds")
+    audio_timestamp = audd_evidence.get("clip_start_seconds")
+    if event_timestamp is None or audio_timestamp is None:
+        diagnostics.append("Missing timestamp for visual/audio alignment.")
+        return False, None
+    delta = round(float(audio_timestamp) - float(event_timestamp), 3)
+    if abs(delta) > AUDIO_ALIGNMENT_TOLERANCE_SECONDS:
+        diagnostics.append(
+            "AudD match is too far from localized visual event: "
+            f"delta={delta}s, tolerance={AUDIO_ALIGNMENT_TOLERANCE_SECONDS}s."
+        )
+        return False, delta
+    return True, delta
 
 
 def first_string(value: Any) -> str | None:
@@ -592,9 +1170,17 @@ def identify_youtube_music(
     preferred_format: str = "SONG NAME, ARTIST NAME",
     max_scan_seconds: int = 720,
     clip_seconds: int = 18,
+    localization_mode: str = "visual_first",
+    visual_scan_seconds: int = 2400,
+    frame_interval_seconds: int = 2,
+    localization_required: bool = True,
 ) -> dict[str, Any]:
     diagnostics: list[str] = []
     evidence: list[dict[str, Any]] = []
+    localization: dict[str, Any] | None = None
+    audio_match: dict[str, Any] | None = None
+    audd_result: dict[str, Any] | None = None
+    audd_evidence: dict[str, Any] | None = None
 
     video_id = parse_youtube_id(video_url)
     if not video_id:
@@ -618,19 +1204,102 @@ def identify_youtube_music(
     if event_hint:
         diagnostics.append(f"Event hint supplied by user: {event_hint}")
 
+    normalized_mode = (localization_mode or "visual_first").strip().lower()
+    if normalized_mode not in {"visual_first", "audio_only"}:
+        return block_result(
+            f"Unsupported localization_mode: {localization_mode!r}. Use visual_first or audio_only.",
+            diagnostics,
+            evidence,
+        )
+
     with tempfile.TemporaryDirectory(prefix="youtube_music_mcp_") as temp_dir:
         try:
-            downloaded_info, audio_path = download_youtube_audio(video_url, cookiefile, temp_dir, diagnostics)
+            should_localize = normalized_mode == "visual_first" and (localization_required or bool(event_hint))
+            if should_localize:
+                localization = localize_video_event_with_vision(
+                    video_url=video_url,
+                    cookiefile=cookiefile,
+                    info=info,
+                    question=question,
+                    event_hint=event_hint,
+                    visual_scan_seconds=visual_scan_seconds,
+                    frame_interval_seconds=frame_interval_seconds,
+                    temp_dir=temp_dir,
+                    diagnostics=diagnostics,
+                )
+                if not validate_localization_result(localization, diagnostics):
+                    loc_fields = localization_output_fields(localization)
+                    return block_result(
+                        "Could not verify the requested visual event in the video.",
+                        diagnostics,
+                        evidence,
+                        **loc_fields,
+                    )
+                evidence.append(
+                    {
+                        "source": "visual_localization",
+                        "localized_event_timestamp_seconds": localization.get("event_timestamp_seconds"),
+                        "localization_confidence": round(float(localization.get("confidence") or 0.0), 3),
+                        "visual_backend": localization.get("visual_backend"),
+                        "level_2000_window": localization.get("level_2000_window"),
+                        "first_cloud_jump_timestamp_seconds": localization.get("first_cloud_jump_timestamp_seconds"),
+                        "evidence": localization.get("evidence") or [],
+                    }
+                )
+            elif normalized_mode == "audio_only":
+                diagnostics.append("Audio-only recognition mode was explicitly requested; visual localization skipped.")
+            else:
+                diagnostics.append("Visual localization skipped because localization_required is false and no event hint was supplied.")
+
+            audio_dir = str(Path(temp_dir) / "audio")
+            Path(audio_dir).mkdir(parents=True, exist_ok=True)
+            downloaded_info, audio_path = download_youtube_audio(video_url, cookiefile, audio_dir, diagnostics)
             duration = downloaded_info.get("duration") or info.get("duration")
-            audd_result, audd_evidence = recognize_from_audio(
-                audio_path=audio_path,
-                duration=duration,
-                token=token,
-                max_scan_seconds=max_scan_seconds,
-                clip_seconds=clip_seconds,
-                temp_dir=temp_dir,
-                diagnostics=diagnostics,
-            )
+            if localization:
+                ffmpeg = find_ffmpeg()
+                if not ffmpeg:
+                    raise MusicIdentificationError("ffmpeg is not available. Set FFMPEG_PATH or install ffmpeg/imageio_ffmpeg.")
+                audio_match = recognize_event_music_change(
+                    audio_path=audio_path,
+                    duration=duration,
+                    token=token,
+                    event_timestamp_seconds=float(localization["event_timestamp_seconds"]),
+                    clip_seconds=clip_seconds,
+                    temp_dir=temp_dir,
+                    diagnostics=diagnostics,
+                    ffmpeg=ffmpeg,
+                    cut_audio_clip=cut_audio_clip,
+                    call_audd=call_audd,
+                )
+                if audio_match.get("status") != "ok":
+                    fields = localization_output_fields(localization)
+                    fields.update(audio_output_fields(audio_match))
+                    fields["blocked_stage"] = audio_match.get("blocked_stage") or "audio_recognition"
+                    fields["why_not_answerable"] = audio_match.get("why_not_answerable") or "Audio event matching failed."
+                    return block_result(
+                        "Music recognition did not verify a new post-event song.",
+                        diagnostics,
+                        evidence,
+                        **fields,
+                    )
+                audd_result = audio_match.get("audd_result")
+                audd_evidence = audio_match.get("audd_evidence")
+            else:
+                if localization_required and normalized_mode != "audio_only":
+                    return block_result(
+                        "Visual localization is required, but no localization evidence was produced.",
+                        diagnostics,
+                        evidence,
+                    )
+                audd_result, audd_evidence = recognize_from_audio(
+                    audio_path=audio_path,
+                    duration=duration,
+                    token=token,
+                    max_scan_seconds=max_scan_seconds,
+                    clip_seconds=clip_seconds,
+                    temp_dir=temp_dir,
+                    diagnostics=diagnostics,
+                )
         except MusicIdentificationError as exc:
             return block_result(str(exc), diagnostics, evidence)
         except Exception as exc:
@@ -647,19 +1316,27 @@ def identify_youtube_music(
 
     writer, writer_source, confidence = resolve_writer_or_artist(song_name, artist_name, audd_result, diagnostics)
     if not writer:
+        fields = localization_output_fields(localization)
+        fields.update(audio_output_fields(audio_match))
+        fields["blocked_stage"] = "writer_verification"
+        fields["why_not_answerable"] = "The song was identified, but writer/artist information could not be verified."
         return block_result(
             "The song was identified, but writer/artist information could not be verified.",
             diagnostics,
             evidence,
             song_name=song_name,
+            **fields,
         )
 
+    fields = localization_output_fields(localization)
+    fields.update(audio_output_fields(audio_match))
     return success_result(
         song_name=song_name,
         artist_name=writer,
         writer_source=writer_source or "unknown",
-        confidence=confidence,
+        confidence=min(confidence, float((localization or {}).get("confidence") or confidence)),
         evidence=evidence,
         diagnostics=diagnostics,
         preferred_format=preferred_format,
+        **fields,
     )

@@ -17,6 +17,7 @@ from typing import Dict
 
 from app.agent_dispatcher.infrastructure.entity.AgentInstance import AgentInstance
 from app.cosight.agent.base.base_agent import BaseAgent
+from app.cosight.agent.planner.final_answer_guard import extract_latest_youtube_music_final_answer
 from app.cosight.agent.planner.prompt.planner_prompt import planner_system_prompt, \
     planner_create_plan_prompt, planner_re_plan_prompt, planner_finalize_plan_prompt
 from app.cosight.llm.chat_llm import ChatLLM
@@ -52,6 +53,22 @@ class TaskPlannerAgent(BaseAgent):
         return result
 
     def finalize_plan(self, question, output_format=""):
+        guarded_answer = extract_latest_youtube_music_final_answer(self.plan)
+        if guarded_answer:
+            result = guarded_answer["final_answer"]
+            self.plan.set_plan_result(result)
+            plan_report_event_manager.publish("plan_result", self.plan)
+            return f"""
+Task:
+{question}
+
+Plan Status:
+{self.plan.format()}
+
+Summary:
+{result}
+"""
+
         self.history.append(
             {"role": "user", "content": planner_finalize_plan_prompt(question, self.plan.format(), output_format)})
         result = self.llm.chat_to_llm(self.history)

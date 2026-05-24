@@ -1,2 +1,2 @@
-browser_use
+browser-use==0.7.9
 lagent==0.2.4

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="citation_title" content="Bulvių rinka 2009 metais"><meta name="citation_author" content="Ingrida Lukošiutė"><meta name="citation_journal_title" content="Rinkotyra [Elektroninis išteklius]"><meta name="citation_issue" content="1"><meta name="citation_firstpage" content="17"><meta name="citation_lastpage" content="24"><meta name="citation_issn" content="2029-2287"><meta name="citation_keywords" content="Potatoes; Price; Purchase; Potato products; Foreign trade; Bulvės; Kaina; Supirkimas; Gaminiai iš bulvių; Užsienio prekyba"><meta name="citation_language" content="lit"><meta name="citation_publication_date" content="2010"><meta name="citation_pdf_url" content="https://vb.lcss.lt/object/elaba:6224990/6224990.pdf">
+	<meta name="robots" content="noarchive">
+
+	<!-- Open Graph / Facebook -->
+	<meta property="og:type" content="article">
+	<meta name="og:title" content="Bulvių rinka 2009 metais"><meta property="og:description" content="The article deals with the tendencies of changes in the harvest, purchase, foreign trade and prices of potatoes in Lithuania. The prices of Lithuanian potatoes are compared with those of the neighbour countries. The changes in the production, prices and sales of potato products are analysed. A sufficient supply of potatoes, the declining prices in the EU and a larger area of potatoes grown for home con-sumption in Lithuania caused lower prices of the 2009 potato harvest; the prices were the lowest during the past five-year period. In Lithuania about half of the harvested potatoes are used for human con-sumption. The processing, trade and export companies purchase only small amounts of the harvested potatoes, the largest share of potatoes is sold in local markets, where in 2009 the prices of potatoes were about 28% lower than in shops. In 2009 in many EU countries the prices of potatoes were lower than in 2008. Although in Lithuania the potato price was reduced more than in Poland, it was by 15% higher than in the said country and by 23% higher than in Germany, the leader of potato prices in the EU.">
+	<meta name="description" content="The article deals with the tendencies of changes in the harvest, purchase, foreign trade and prices of potatoes in Lithuania. The prices of Lithuanian potatoes are compared with those of the neighbour countries. The changes in the production, prices and sales of potato products are analysed. A sufficient supply of potatoes, the declining prices in the EU and a larger area of potatoes grown for home con-sumption in Lithuania caused lower prices of the 2009 potato harvest; the prices were the lowest during the past five-year period. In Lithuania about half of the harvested potatoes are used for human con-sumption. The processing, trade and export companies purchase only small amounts of the harvested potatoes, the largest share of potatoes is sold in local markets, where in 2009 the prices of potatoes were about 28% lower than in shops. In 2009 in many EU countries the prices of potatoes were lower than in 2008. Although in Lithuania the potato price was reduced more than in Poland, it was by 15% higher than in the said country and by 23% higher than in Germany, the leader of potato prices in the EU.">
+	<title>Bulvių rinka 2009 metais</title><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Raleway:100,200,300,400,500,600,700">
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Nunito:100,200,300,400,500,600,700">
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:100,200,300,400,500,600,700">
+	<link rel="stylesheet" href="https://unpkg.com/bootstrap-material-design@4.1.1/dist/css/bootstrap-material-design.min.css" integrity="sha384-wXznGJNEXNG1NFsbm0ugrLFMQPWswR3lds2VeinahP8N0zJw9VWSopbjv2x7WCvX" crossorigin="anonymous">
+	<script src="https://code.jquery.com/jquery-3.2.1.slim.min.js" integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN" crossorigin="anonymous"></script>
+	<script src="https://unpkg.com/popper.js@1.12.6/dist/umd/popper.js" integrity="sha384-fA23ZRQ3G/J53mElWqVJEGJzU0sTs+SvzG8fXVWP+kJQ1lwFAOkcUOysnlKJC33U" crossorigin="anonymous"></script>
+	<script src="https://unpkg.com/bootstrap-material-design@4.1.1/dist/js/bootstrap-material-design.js" integrity="sha384-CauSuKpEqAFajSpkdjv3z9t8E7RlpJ1UP0lKM/+NdtSarroVKu069AlsRPKkFBz9" crossorigin="anonymous"></script>
+	
+	<link href="/eLABaBrowser/images/eLABa_logo_lt.ico" type="image/x-icon" rel="shortcut icon">
+	<link href="/eLABaBrowser/css/elaba-object-view.css" rel="stylesheet">
+	<link href="/eLABaBrowser/css/elaba-style.css" rel="stylesheet">
+</head>
+<body>
+
+<div class="conBodyDi container-fluid col-md-10">
+    <div id="headerDIV" class="conHeadDiv">
+        <div class="titleLogo">
+            <table>
+
+                <tr class="row">
+                    <td class="col-md-2 col-sm-4 col-12 d-inline-flex flex-sm-column justify-content-around">
+                                <img class="img-fluid" src="/eLABaBrowser/images/inst/lsmc.png" alt="Institution logo">
+                            </td>
+                        <td class="col-md-9 col-sm-8 col-12 d-flex flex-column justify-content-center p-2">
+                         <a href="https://elaba-lsmc.primo.exlibrisgroup.com/discovery/search?query=any,contains,ELABAPDB6224990&institution=370LABT_LSMC&vid=370LABT_LSMC:LSMC&search_scope=LSMC_IR&tab=LSMC_IR&lang=en" target="_blank">
+                             <h1 class="text-uppercase text-center display-4" href="https://elaba-lsmc.primo.exlibrisgroup.com/discovery/search?query=any,contains,ELABAPDB6224990&institution=370LABT_LSMC&vid=370LABT_LSMC:LSMC&search_scope=LSMC_IR&tab=LSMC_IR&lang=en" target="_blank"> &bdquo;Bulvių rinka 2009 metais&ldquo;</h1>
+                         </a>
+                         <!--
+                         <footer class="blockquote-footer font-italic font-weight-light text-wrap">Link to detailed record in Virtual Library</footer>
+                         -->
+                    </td>
+                </tr>
+
+            </table>
+        </div>
+
+    </div>
+    <div class="grGreenSep"></div>
+    <div class="conConDiv card">
+        <table class="resultTable">
+			<tbody>
+				<tr>
+							<th class="h6">Title</th>
+							<td class="h5">Bulvių rinka 2009 metais</td>
+						</tr>
+					<tr>
+							<th class="h6">Translation of Title</th>
+							<td class="h5">The potato market in 2009.</td>
+						</tr>
+					<tr>
+	                    <th class="h6">Authors</th>
+	                    <td class="h5">Lukošiutė, Ingrida</td>
+	                </tr>
+	            <tr>
+						<th class="h6">Full Text</th>
+						<td>
+	                    	<a href="https://vb.lcss.lt/object/elaba:6224990/6224990.pdf" target="_blank">
+	                        	<img src="/eLABaBrowser/images/PDF_32.png" class="download-icon" alt="Download">
+	                        </a>
+						</td>
+					</tr>
+				<tr>
+	                    <th class="h6">Is Part of</th>
+	                    <td class="h5">Rinkotyra [Elektroninis išteklius]. 2010, Nr. 1 (47), p. 17-24.. ISSN 2029-2287</td>
+	                </tr>
+	            <tr>
+	                    <th class="h6">Keywords [eng]</th>
+	                    <td class="h5">Potatoes ; Price ; Purchase ; Potato products ; Foreign trade</td>
+	                </tr>
+	            <tr>
+						<th class="h6">Abstract [eng]</th>
+						<td>The article deals with the tendencies of changes in the harvest, purchase, foreign trade and prices of potatoes in Lithuania. The prices of Lithuanian potatoes are compared with those of the neighbour countries. The changes in the production, prices and sales of potato products are analysed. A sufficient supply of potatoes, the declining prices in the EU and a larger area of potatoes grown for home con-sumption in Lithuania caused lower prices of the 2009 potato harvest; the prices were the lowest during the past five-year period. In Lithuania about half of the harvested potatoes are used for human con-sumption. The processing, trade and export companies purchase only small amounts of the harvested potatoes, the largest share of potatoes is sold in local markets, where in 2009 the prices of potatoes were about 28% lower than in shops. In 2009 in many EU countries the prices of potatoes were lower than in 2008. Although in Lithuania the potato price was reduced more than in Poland, it was by 15% higher than in the said country and by 23% higher than in Germany, the leader of potato prices in the EU.</td>
+					</tr>
+				<tr>
+	                    <th class="h6">Type</th>
+	                    <td class="h5">Journal article</td>
+	                </tr>
+	            <tr>
+	                    <th class="h6">Language</th>
+	                    <td class="h5">Lithuanian</td>
+	                </tr>
+	            <tr>
+						<th class="h6">Publication date</th>
+						<td>2010</td>
+					</tr>
+				</tbody>
+        </table>
+    </div>
+</div>
+
+<script>$(document).ready(function() { $('body').bootstrapMaterialDesign(); });</script>
+</body>
+</html>
